@@ -1,14 +1,29 @@
 # Codex Meter
 
-Windows x64 桌面悬浮窗，自动跟随本机 Codex 会话。每秒采样一次，在同一时间轴上查看 Token 速率、本地命令和 Computer Use 的进程读写量。点击累计数字可查看本轮或整个会话的缓存占比与推理占比。
+**[下载 Windows x64 免安装版 · EXE](https://github.com/Violet-Ever1/CodexMeter/releases/latest/download/CodexMeter.exe)**　·　[便携 ZIP](https://github.com/Violet-Ever1/CodexMeter/releases/latest/download/CodexMeter-win-x64.zip)　·　[版本记录与校验值](https://github.com/Violet-Ever1/CodexMeter/releases/latest)
 
-![Codex Meter 4.4 的叠加曲线和累计用量，演示数据](preview.png)
+自动跟随本机 Codex 会话的 Windows 桌面悬浮窗。每秒采样，在同一时间轴上查看 Token 速率、本地命令和 Computer Use 活动。
 
 ## 快速开始
 
-1. 下载 [CodexMeter4.4.exe](./CodexMeter4.4.exe) 或按下方步骤从源码构建。程序使用 Windows 自带的 .NET Framework、UI Automation 和 winsqlite3。
-2. 打开 Codex 桌面应用，双击运行悬浮窗。重复启动同一版本可唤回窗口。
-3. 用菜单选择曲线，点击 ↗ 拆分窗口，双击主窗切换精简模式。关闭主窗即可退出。
+1. 下载上方的 `CodexMeter.exe`。程序使用 Windows 自带的 .NET Framework、UI Automation 和 winsqlite3，分词词表已内嵌。无需安装开发工具或输入 API 密钥。
+2. 打开 Codex 桌面应用，双击 `CodexMeter.exe`，在本地会话中发送一条消息。再次启动同一版本可唤回悬浮窗。
+3. 点击累计数字查看输入缓存和推理占比。通过菜单选择曲线，点击 ↗ 拆分窗口，双击主窗切换精简模式。
+
+**更新与退出**　完全退出旧版后再替换 EXE。点主窗 × 退出。程序不会自动设置开机启动。
+
+<details>
+<summary>校验下载文件</summary>
+
+4.4.0 的 EXE 未做代码签名。打开下载目录，在 PowerShell 中运行以下命令，将结果与[对应版本](https://github.com/Violet-Ever1/CodexMeter/releases)的 `SHA256SUMS.txt` 对照。
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexMeter.exe
+```
+
+</details>
+
+<img src="preview.png" width="388" alt="Codex Meter 4.4 双轴叠加曲线和累计用量，模拟数据">
 
 **读数说明**　图中使用模拟数据。可见回复来自界面增量，输入和推理的虚线为历史预测，日志结算后回填区间均速。无增量或无有效预测时当前值显示为 0。进程读写量与 Token 数分轴显示。累计只使用日志中的用量快照。
 
