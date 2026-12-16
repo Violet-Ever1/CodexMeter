@@ -1,4 +1,4 @@
-param([switch]$Test)
+param([switch]$Test,[switch]$TestLayer)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $framework="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
@@ -7,7 +7,11 @@ foreach($dll in 'UIAutomationClient','UIAutomationTypes','WindowsBase','Presenta
     $opts+="/r:$framework\WPF\$dll.dll"
 }
 if($Test){$opts+='/out:Probe.exe','Test.cs','Frame.cs','Replay.cs'}
-else{$opts+='/target:winexe','/out:CodexMeter4.4.exe','/resource:View.xaml,view','/win32icon:Meter.ico','App.cs','Graphs.cs','Frame.cs','Panels.cs','Overlay.cs'}
+else{
+    if($TestLayer){$opts+='/target:exe','/out:LayerProbe.exe','/main:LayerProbe','LayerProbe.cs'}
+    else{$opts+='/target:winexe','/out:CodexMeter4.4.1.exe'}
+    $opts+='/resource:View.xaml,view','/win32icon:Meter.ico','App.cs','Graphs.cs','Frame.cs','Panels.cs','Overlay.cs','TopLayer.cs'
+}
 & "$framework\csc.exe" @opts Data.cs Reader.cs Stats.cs Live.cs Predictor.cs Capture.cs Totals.cs
 if($LASTEXITCODE){throw "Build failed"}
 

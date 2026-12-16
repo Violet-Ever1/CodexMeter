@@ -92,7 +92,7 @@ partial class App {
         var padding=new Border{CornerRadius=new CornerRadius(13),BorderThickness=new Thickness(1),BorderBrush=ColorOf("#3A424B"),Background=ColorOf("#FC15191F"),Padding=new Thickness(13,6,13,6)};
         Window w=new Window{Title="Codex Meter · "+titles[i],Width=324,ShowInTaskbar=false,ShowActivated=false,
             SizeToContent=SizeToContent.Height,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,
-            AllowsTransparency=true,Topmost=win.Topmost,Opacity=win.Opacity,Background=Brushes.Transparent,
+            AllowsTransparency=true,Topmost=pinned,Opacity=win.Opacity,Background=Brushes.Transparent,
             Content=padding,FontFamily=win.FontFamily,Foreground=Brushes.White,UseLayoutRounding=true};
         w.Resources=win.Resources;
         var panel=new StackPanel();padding.Child=panel;
@@ -106,6 +106,8 @@ partial class App {
         var menu=new ContextMenu();
         Add(menu,"放回主窗",()=>w.Close());
         Add(menu,"隐藏这条曲线",()=>{shown[i]=false;ApplyPanels();});
+        var top=Add(menu,"始终置顶（所有窗口）",Pin);
+        menu.Opened+=(o,e)=>top.IsChecked=pinned;
         Add(menu,"显示主窗",Show);
         w.ContextMenu=menu;
         w.MouseLeftButtonDown+=(o,e)=>{if(e.ClickCount==2){w.Close();return;}Drag(w,e);Remember(i,w);Save();};
@@ -136,7 +138,7 @@ partial class App {
                 if(separate&&floating[i]==null){
                     if(plots.Children.Contains(blocks[i]))plots.Children.Remove(blocks[i]);
                     blocks[i].Visibility=Visibility.Visible;
-                    floating[i]=PopOut(i);floating[i].Show();
+                    floating[i]=PopOut(i);floating[i].Show();if(pinned)TopLayer.Ensure(floating[i],true);
                 }
                 if(!separate){
                     if(!plots.Children.Contains(blocks[i])){
@@ -155,7 +157,7 @@ partial class App {
     }
     void SyncPopouts(){
         foreach(var w in floating)if(w!=null){
-            w.Topmost=win.Topmost;w.Opacity=win.Opacity;
+            w.Topmost=pinned;w.Opacity=win.Opacity;
             ((TextBlock)w.Tag).Text="Codex   "+id.Text+"   ·   30 s";
         }
     }

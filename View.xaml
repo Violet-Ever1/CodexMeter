@@ -20,14 +20,19 @@
     <TextBlock Name="Id" FontFamily="Consolas" FontSize="12" Foreground="#98A6B4" Margin="9,3,0,0"/>
    </StackPanel>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,-6,0">
-    <Border Background="#222933" CornerRadius="7" Padding="2" Margin="0,0,10,0">
+    <Border Background="#222933" CornerRadius="7" Padding="2" Margin="0,0,5,0">
      <StackPanel Orientation="Horizontal">
       <Button Name="Together" Content="叠加" Width="40" Height="22" FontSize="11.5" ToolTip="合用时间轴，按单位分左右轴"/>
       <Button Name="Rows" Content="分行" Width="40" Height="22" FontSize="11.5" ToolTip="每条曲线单独显示"/>
      </StackPanel>
     </Border>
     <Button Name="Options" ToolTip="曲线与窗口设置"><Path Stroke="#C4CFDB" Data="M0,2 H13 M0,7 H13 M0,12 H13"/></Button>
-    <Button Name="Pin" ToolTip="取消置顶"><Path Name="PinIcon" Stroke="#65E8C3" Data="M3,1 H11 L10,3 V7 L12,9 H2 L4,7 V3 Z M7,9 V14"/></Button>
+    <Button Name="Pin" Width="56" Height="23" Margin="2,0,2,0" ToolTip="取消置顶">
+     <StackPanel Orientation="Horizontal">
+      <Path Name="PinIcon" Stroke="#65E8C3" VerticalAlignment="Center" Data="M3,1 H11 L10,3 V7 L12,9 H2 L4,7 V3 Z M7,9 V14"/>
+      <TextBlock Name="PinLabel" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center" Text="置顶"/>
+     </StackPanel>
+    </Button>
     <Button Name="Fold" ToolTip="切换精简模式"><Path Stroke="#C4CFDB" Name="Chevron" Data="M1,8 L6,3 L11,8"/></Button>
     <Button Name="Close" ToolTip="退出（右键可收起到托盘）"><Path Stroke="#C4CFDB" Data="M2,2 L11,11 M2,11 L11,2"/></Button>
    </StackPanel>

@@ -18,6 +18,11 @@ using Forms=System.Windows.Forms;
 using Shape=System.Windows.Shapes;
 using Brush=System.Windows.Media.Brush;
 
+[assembly: AssemblyTitle("Codex Meter")]
+[assembly: AssemblyProduct("Codex Meter")]
+[assembly: AssemblyVersion("4.4.1.0")]
+[assembly: AssemblyFileVersion("4.4.1.0")]
+
 class Snapshot { public Totals turn,session; public Frame frame;
     public string[] stats;
     public string id="",state="连接中";
@@ -145,7 +150,7 @@ partial class App {
     }
     volatile bool stopped;
 
-    readonly string settings=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CodexMeter","window44.ini");
+    string settings=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CodexMeter","window441.ini");
     static readonly CultureInfo inv=CultureInfo.InvariantCulture;
     static string diagnostic;
     static bool preview;
@@ -155,8 +160,8 @@ partial class App {
         preview=args.Length>0&&args[0]=="--preview";
         if(args.Length==2&&args[0]=="--diagnostic")diagnostic=args[1];
         bool first;
-        unique=new Mutex(true,@"Local\CodexMeter.Desktop.44"+(preview?".preview":""),out first);
-        restore=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\CodexMeter.Desktop.Show44"+(preview?".preview":""));
+        unique=new Mutex(true,@"Local\CodexMeter.Desktop.441"+(preview?".preview":""),out first);
+        restore=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\CodexMeter.Desktop.Show441"+(preview?".preview":""));
         if(!first){restore.Set();return;}
         try{
             var app=new Application();
@@ -167,7 +172,7 @@ partial class App {
         }finally{unique.ReleaseMutex();unique.Dispose();restore.Dispose();}
     }
     T Find<T>(string name) where T:class{return (T)win.FindName(name);}
-    void Open(){
+    void PrepareWindow(){
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("view"))win=(Window)XamlReader.Load(stream);
         id=Find<TextBlock>("Id");speed=Find<TextBlock>("Speed");mode=Find<TextBlock>("Mode");status=Find<TextBlock>("Status");
         graphs=new Graphs(Find<StackPanel>("Plots"));
@@ -177,17 +182,20 @@ partial class App {
         details=Find<StackPanel>("Details");dot=Find<Shape.Ellipse>("Dot");        InitPanels();CreateOverlay();var area=SystemParameters.WorkArea;
         win.Left=area.Right-win.Width-24;win.Top=area.Top+Math.Max(0,Math.Min(65,area.Height-720));
         try{
-            string config=File.Exists(settings)?settings:settings.Replace("window44.ini","window43.ini");
+            string dir=System.IO.Path.GetDirectoryName(settings);
+            string config=new[]{settings,System.IO.Path.Combine(dir,"window44.ini"),System.IO.Path.Combine(dir,"window43.ini")}.FirstOrDefault(File.Exists);
             if(!preview&&File.Exists(config)){
                 var p=File.ReadAllLines(config);
                 double left=double.Parse(p[0],inv),top=double.Parse(p[1],inv);
                 if(config!=settings&&left+388<=area.Right+1&&left+win.Width>area.Right)left=area.Right-win.Width-Math.Max(0,area.Right-left-388);
                 if(left>=SystemParameters.VirtualScreenLeft&&left+win.Width<=SystemParameters.VirtualScreenLeft+SystemParameters.VirtualScreenWidth&&
                    top>=SystemParameters.VirtualScreenTop&&top+110<SystemParameters.VirtualScreenTop+SystemParameters.VirtualScreenHeight){win.Left=left;win.Top=top;}
-                ReadLayout(p);source.forecast=p.Length<7||p[6]=="1";compact=p[2]=="1";win.Topmost=p[3]=="1";source.logOnly=p[4]=="1";
+                ReadLayout(p);source.forecast=p.Length<7||p[6]=="1";compact=p[2]=="1";
+                pinned=config!=settings||p[3]!="0";source.logOnly=p[4]=="1";
                 win.Opacity=Math.Max(.65,Math.Min(1,double.Parse(p[5],inv)));
             }
         }catch{}
+        win.Topmost=pinned;
         Find<Button>("ThisTurn").Click+=(o,e)=>ChangeUsage(false,expanded);
         Find<Button>("ThisSession").Click+=(o,e)=>ChangeUsage(true,expanded);
         Find<Button>("ExpandUsage").Click+=(o,e)=>ChangeUsage(sessionMode,!expanded);
@@ -200,6 +208,9 @@ partial class App {
         fold.Click+=(o,e)=>Toggle();
         Find<Button>("Close").Click+=(o,e)=>win.Close();
         win.Closed+=(o,e)=>{stopped=true;if(tray!=null){tray.Visible=false;tray.Dispose();}};
+    }
+    void Open(){
+        PrepareWindow();
         if(preview){
             win.ShowActivated=false;
             win.Loaded+=(o,e)=>{
@@ -281,7 +292,8 @@ partial class App {
             };
             return;
         }
-        SetupMenu();win.Loaded+=(o,e)=>ApplyPanels(!File.Exists(settings));
+        SetupMenu();StartLayerWatch();
+        win.Loaded+=(o,e)=>{ApplyPanels(!File.Exists(settings));KeepOnTop(true);};
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};
         timer.Tick+=(o,e)=>{if(restore.WaitOne(0))Show();Expire(refreshClock.ElapsedMilliseconds);};
         timer.Start();
@@ -307,15 +319,16 @@ partial class App {
             int v=val;var item=new MenuItem{Header=v+"%"};
             item.Click+=(o,e)=>{win.Opacity=v/100.0;Save();};opacity.Items.Add(item);
         }
-        menu.Opened+=(o,e)=>{top.IsChecked=win.Topmost;tiny.IsChecked=compact;logs.IsChecked=source.logOnly;pred.IsChecked=source.forecast;
+        menu.Opened+=(o,e)=>{top.IsChecked=pinned;tiny.IsChecked=compact;logs.IsChecked=source.logOnly;pred.IsChecked=source.forecast;
             foreach(MenuItem item in opacity.Items)item.IsChecked=(string)item.Header==Math.Round(win.Opacity*100)+"%";};
         menu.Items.Add(new Separator());
-        Add(menu,"收起到托盘",()=>{foreach(var w in floating)if(w!=null)w.Hide();win.Hide();});
+        Add(menu,"收起到托盘",HideToTray);
         Add(menu,"关于速率和隐私",About);
         Add(menu,"退出",()=>win.Close());win.ContextMenu=menu;
         tray=new Forms.NotifyIcon {Icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),Text="Codex Meter",Visible=true};
         tray.MouseClick+=(o,e)=>{if(e.Button==Forms.MouseButtons.Left)win.Dispatcher.BeginInvoke(new Action(Show));};
         var pop=new Forms.ContextMenuStrip();
+        pop.Items.Add("显示并置顶",null,(o,e)=>ShowPinned());
         pop.Items.Add("显示悬浮窗",null,(o,e)=>Show());pop.Items.Add("退出",null,(o,e)=>win.Close());tray.ContextMenuStrip=pop;
     }
     MenuItem Add(ContextMenu menu,string label,Action fn){
@@ -324,20 +337,37 @@ partial class App {
     void About(){
         string license;
         using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("license")))license=reader.ReadToEnd();
-        MessageBox.Show(win,"Codex Meter   ·   4.4\n\n叠加图按单位分轴，鼠标移动查看历史，单击图例聚焦。\n\n实时估算：每秒通过 Windows 辅助功能读取当前 Codex 对话可见的回复增量，使用 o200k_base 估算。界面批量刷新、折叠和 Markdown 会影响读数。\n\n没有当前增量或有效预测时显示 0。采样中断超过约 2 秒时清零并提示。历史均速只在曲线和悬停详情中查看。总输出仅在新用量到达时显示一次结算均速。\n\n虚线为历史预测，可在右键菜单关闭。输入、推理及总输出实线根据调用日志回填区间平均值。下方两条曲线按秒统计全机 Codex 相关进程 I/O。悬停查看细节。\n\n会话标识取自桌面端最近路由，若不可用则标记最近活跃。程序不联网，不保存正文。右键可选择停用界面文字采样。\n\n"+license,"关于 Codex Meter");
+        MessageBox.Show(win,"Codex Meter   ·   4.4.1\n\n叠加图按单位分轴，鼠标移动查看历史，单击图例聚焦。\n\n实时估算：每秒通过 Windows 辅助功能读取当前 Codex 对话可见的回复增量，使用 o200k_base 估算。界面批量刷新、折叠和 Markdown 会影响读数。\n\n没有当前增量或有效预测时显示 0。采样中断超过约 2 秒时清零并提示。历史均速只在曲线和悬停详情中查看。总输出仅在新用量到达时显示一次结算均速。\n\n虚线为历史预测，可在右键菜单关闭。输入、推理及总输出实线根据调用日志回填区间平均值。下方两条曲线按秒统计全机 Codex 相关进程 I/O。悬停查看细节。\n\n会话标识取自桌面端最近路由，若不可用则标记最近活跃。程序不联网，不保存正文。右键可选择停用界面文字采样。\n\n"+license,"关于 Codex Meter");
     }
-    void Show(){win.Show();foreach(var w in floating)if(w!=null)w.Show();win.Activate();if(!SystemParameters.WorkArea.IntersectsWith(new Rect(win.Left,win.Top,win.Width,80))){win.Left=SystemParameters.WorkArea.Right-win.Width-24;win.Top=SystemParameters.WorkArea.Top+85;}}
+    void Show(){
+        if(win.WindowState==WindowState.Minimized)win.WindowState=WindowState.Normal;
+        win.Show();
+        foreach(var w in floating)if(w!=null){
+            if(w.WindowState==WindowState.Minimized)w.WindowState=WindowState.Normal;
+            w.Show();
+        }
+        var desktop=new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,
+          SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight);
+        if(!desktop.IntersectsWith(new Rect(win.Left,win.Top,win.Width,80))){
+            win.Left=SystemParameters.WorkArea.Right-win.Width-24;win.Top=SystemParameters.WorkArea.Top+85;
+        }
+        if(pinned)KeepOnTop(true);else win.Activate();
+    }
     void Toggle(){compact=!compact;Refresh();if(!preview){win.UpdateLayout();if(win.Top<SystemParameters.WorkArea.Bottom&&win.Top+win.ActualHeight>SystemParameters.WorkArea.Bottom)win.Top=SystemParameters.WorkArea.Bottom-win.ActualHeight;Save();}}
-    void Pin(){win.Topmost=!win.Topmost;Refresh();Save();}
+    void Pin(){SetPinned(!pinned);}
     void Refresh(){
         details.Visibility=(compact||!Enumerable.Range(0,7).Any(i=>shown[i]&&!split[i]))?Visibility.Collapsed:Visibility.Visible;
         RefreshOverlay();
         SyncPopouts();
         chevron.Data=Geometry.Parse(compact?"M1,3 L6,8 L11,3":"M1,8 L6,3 L11,8");
-        Find<Shape.Path>("PinIcon").Stroke=pin.Foreground=win.Topmost?mint:gray;pin.ToolTip=win.Topmost?"取消置顶":"始终置顶";
+        Find<Shape.Path>("PinIcon").Stroke=pin.Foreground=pinned?mint:ColorOf("#D2DCE6");
+        pin.Background=pinned?ColorOf("#23413B"):ColorOf("#303740");
+        Find<TextBlock>("PinLabel").Text=pinned?"置顶":"未置顶";
+        pin.ToolTip=pinned?"已置顶 · 被遮挡时自动恢复，不切换输入焦点。点击可取消。":"点击让主窗和独立窗口始终置顶";
+        System.Windows.Automation.AutomationProperties.SetName(pin,pinned?"取消置顶":"始终置顶");
     }
     void Save(){
-        if(preview)return;SyncPopouts();try{Directory.CreateDirectory(System.IO.Path.GetDirectoryName(settings));File.WriteAllLines(settings,new[]{win.Left.ToString(inv),win.Top.ToString(inv),compact?"1":"0",win.Topmost?"1":"0",source.logOnly?"1":"0",win.Opacity.ToString(inv),source.forecast?"1":"0"}.Concat(Layout()));}catch{}
+        if(preview)return;SyncPopouts();try{Directory.CreateDirectory(System.IO.Path.GetDirectoryName(settings));File.WriteAllLines(settings,new[]{win.Left.ToString(inv),win.Top.ToString(inv),compact?"1":"0",pinned?"1":"0",source.logOnly?"1":"0",win.Opacity.ToString(inv),source.forecast?"1":"0"}.Concat(Layout()));}catch{}
     }
     readonly Stopwatch refreshClock=Stopwatch.StartNew();
     long lastDraw,lastBlank;

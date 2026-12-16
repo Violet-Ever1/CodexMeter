@@ -15,7 +15,7 @@
 <details>
 <summary>校验下载文件</summary>
 
-4.4.0 的 EXE 未做代码签名。打开下载目录，在 PowerShell 中运行以下命令，将结果与[对应版本](https://github.com/Violet-Ever1/CodexMeter/releases)的 `SHA256SUMS.txt` 对照。
+4.4.1 的 EXE 未做代码签名。打开下载目录，在 PowerShell 中运行以下命令，将结果与[对应版本](https://github.com/Violet-Ever1/CodexMeter/releases)的 `SHA256SUMS.txt` 对照。
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexMeter.exe
@@ -23,11 +23,18 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexMeter.exe
 
 </details>
 
-<img src="preview.png" width="388" alt="Codex Meter 4.4 双轴叠加曲线和累计用量，模拟数据">
+<img src="preview.png" width="388" alt="Codex Meter 4.4.1 置顶状态、双轴叠加曲线和累计用量，模拟数据">
 
 **读数说明**　图中使用模拟数据。可见回复来自界面增量，输入和推理的虚线为历史预测，日志结算后回填区间均速。无增量或无有效预测时当前值显示为 0。进程读写量与 Token 数分轴显示。累计只使用日志中的用量快照。
 
 **隐私**　采样和分词在本机完成。程序不上传会话内容。仓库只包含程序、源码、构建资源、测试和模拟数据预览。
+
+## 4.4.1 窗口置顶
+
+- 绿色“置顶”同时控制主窗和所有独立曲线窗。首次从旧版升级时默认开启，保留原有布局。手动切换为“未置顶”后会记住选择。
+- 开启时约每 300 毫秒检查一次窗口层级。发现置顶标志丢失或上方有重叠的普通应用窗口时，恢复层级并保留前台输入焦点。隐藏到托盘或取消置顶会暂停检查。
+- 找不到窗口时，右键托盘图标，选择“显示并置顶”。独立分窗的右键菜单也能切换所有窗口的置顶状态。
+- 系统安全桌面、独占全屏和其他持续强制置顶的软件可能仍会遮住悬浮窗。程序会避开常见的系统菜单、任务栏和工具提示。
 
 ## 4.4 累计堆叠柱
 
@@ -70,7 +77,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexMeter.exe
 - 点曲线旁的 ↗ 将其拆成独立窗口。独立窗口可拖动，点 ↙、× 或双击放回主窗。独立窗口右键可隐藏。
 - “独立窗口”可一次拆出多条。使用“全部合并到主窗”保留当前选择。“恢复默认布局”会显示全部曲线。
 - 双击主窗切换精简模式。图钉与透明度作用于所有窗口。主窗 × 完全退出，收起到托盘则隐藏所有窗口。
-- 窗口设置保存在 %LOCALAPPDATA%\CodexMeter\window44.ini。4.4 与旧版分开保存。没有注册开机启动。多显示器布局发生变化后可恢复默认布局。
+- 窗口设置保存在 `%LOCALAPPDATA%\CodexMeter\window441.ini`。旧版设置文件保持原样。没有注册开机启动。多显示器布局发生变化后可恢复默认布局。
 
 ## 如何读数
 
@@ -88,7 +95,12 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexMeter.exe
 
 ## 离线构建与验证
 
-在可写目录解压，进入该目录并使用 Windows PowerShell 运行 .\build.ps1。执行 .\build.ps1 -Test 后运行 .\Probe.exe --self-test 可验证分词、日志、预测和 CU 统计。运行 .\Probe.exe --io 可观测约 8 秒进程活动。运行 CodexMeter4.4.exe --preview 可用模拟数据检查布局，写入预览和测试结果，不会更改用户布局。不要用演示数据评估模型速度。
+在可写目录解压，进入该目录并使用 Windows PowerShell 运行 `.\build.ps1`。生成的 `CodexMeter4.4.1.exe` 可独立运行。仓库根目录的 `CodexMeter4.4.exe` 与本版 Release 的 `CodexMeter.exe` 内容相同。
+
+- 运行 `.\build.ps1 -Test` 和 `.\Probe.exe --self-test` 验证分词、日志、预测和 CU 统计。运行 `.\Probe.exe --io` 可观测约 8 秒进程活动。
+- 运行 `.\build.ps1 -TestLayer` 和 `.\LayerProbe.exe` 检查真实窗口层级。测试会短暂显示主窗、独立分窗和另一个进程的遮挡窗口，使用临时配置。
+- 运行 `.\CodexMeter4.4.1.exe --preview` 可用模拟数据检查布局，写入预览和测试结果，不会更改用户布局。不要用演示数据评估模型速度。
+
 ranks.gz 是按 rank 排序、以 1 字节长度加原始字节序列存储后 gzip 压缩的 o200k_base 合并表。原始词表来自 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken 。原文件 SHA-256 为 446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d 。预分词表达式参考 https://github.com/openai/tiktoken/blob/main/tiktoken_ext/openai_public.py 。许可证见 LICENSE.tiktoken 和应用内“关于速率和隐私”。
 
 
